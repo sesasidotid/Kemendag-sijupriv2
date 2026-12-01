@@ -25,7 +25,9 @@ export class TruncateDecimalPipe implements PipeTransform {
 
         const factor = Math.pow(10, decimals)
 
-        const truncated = Math.trunc(num * factor) / factor
+        // toPrecision(15) removes floating-point noise (e.g. 70.07 * 100 = 7006.999999999999)
+        const truncated =
+            Math.trunc(Number((num * factor).toPrecision(15))) / factor
 
         return truncated.toFixed(decimals)
     }
