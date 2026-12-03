@@ -634,7 +634,7 @@
             </div>
         </div>
 
-        <div *ngIf="dataDokumenUkom.length > 0" class="card">
+        <div *ngIf="dataDokumenUkom?.length > 0" class="card">
             <div class="card-header bg-light">
                 <div class="d-flex align-items-center flex-wrap gap-2">
                     <h5 class="d-flex align-items-center mb-0">
@@ -722,7 +722,7 @@
             </div>
         </div>
 
-        <ng-container *ngIf="ukomGrade.id?.trim()">
+        <ng-container *ngIf="ukomGrade?.id?.trim()">
             <app-ukom-grade-table
                 (downloadFile)=" downloadRekomendasi()"
                 [gradeData]="ukomGrade"

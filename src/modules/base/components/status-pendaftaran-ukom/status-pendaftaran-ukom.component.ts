@@ -124,7 +124,7 @@ export class StatusPendaftaranUkomComponent {
         new BehaviorSubject<boolean>(false)
     isLoading$: Observable<boolean>
     registrationStatus: string
-    ukomGrade: UkomGrade
+    ukomGrade: UkomGrade = new UkomGrade()
     scheduleMap = new Map<string, ExamSchedule>()
     protected readonly ExamTypeCategory = ExamTypeCategory
     private destroy$ = new Subject<void>()
@@ -227,6 +227,7 @@ export class StatusPendaftaranUkomComponent {
     }
 
     mapDokumenUkom() {
+        this.fileHandlerData = { files: {}, viewOnly: true }
         this.dataDokumenUkom.forEach((doc, index) => {
             this.fileHandlerData.files[`file${index}`] = {
                 label: doc.dokumenPersyaratanName,
@@ -397,7 +398,10 @@ export class StatusPendaftaranUkomComponent {
                     if (response.status === 'finish') {
                         this.registrationStatus = response.status
                         this.finishTask = response.data
-                        this.dataDokumenUkom = response.data.documentUkomList
+                        this.dataDokumenUkom =
+                            response.data.documentUkomList ??
+                            response.data.dokumenUkomList ??
+                            []
                         this.mapDokumenUkom()
 
                         this.buildScheduleMap() // <-- HERE
@@ -408,7 +412,10 @@ export class StatusPendaftaranUkomComponent {
                     if (response.status === 'failed') {
                         this.registrationStatus = response.status
                         this.finishTask = response.data
-                        this.dataDokumenUkom = response.data.documentUkomList
+                        this.dataDokumenUkom =
+                            response.data.documentUkomList ??
+                            response.data.dokumenUkomList ??
+                            []
                         this.mapDokumenUkom()
                     }
                 }),
@@ -417,7 +424,10 @@ export class StatusPendaftaranUkomComponent {
                         .findGradeParticipantNonJF(key)
                         .subscribe({
                             next: (response) => {
-                                this.ukomGrade = new UkomGrade(response)
+                                this.ukomGrade = new UkomGrade(response ?? {})
+                            },
+                            error: () => {
+                                this.ukomGrade = new UkomGrade()
                             },
                         })
                 }),
