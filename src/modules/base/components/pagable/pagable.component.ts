@@ -153,6 +153,18 @@ export class PagableComponent implements OnChanges, OnInit, OnDestroy {
         return !filter.excludeFromApi
     }
 
+    /**
+     * Backend (eyegil Pageable) memfilter `like_` dengan `LOWER(kolom) LIKE ?`
+     * tanpa me-lowercase nilai, sehingga input berhuruf besar tidak pernah cocok.
+     * Nilai `like_` diturunkan ke huruf kecil di sini; semua nilai di-encode untuk URL.
+     */
+    private toApiFilterValue(key: string, value: any): string {
+        const text = String(value)
+        return encodeURIComponent(
+            key.startsWith('like_') ? text.toLowerCase() : text,
+        )
+    }
+
     updateQueryParams() {
         if (this.filtersChanged()) {
             this.page = 1
@@ -257,7 +269,7 @@ export class PagableComponent implements OnChanges, OnInit, OnDestroy {
                 }
 
                 if (filter.value) {
-                    query += `&${filter.key}=${filter.value}`
+                    query += `&${filter.key}=${this.toApiFilterValue(filter.key, filter.value)}`
                 }
             })
         }

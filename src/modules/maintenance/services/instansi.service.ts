@@ -2,6 +2,25 @@ import { Injectable } from '@angular/core'
 import { Instansi } from '../models/instansi.model'
 import { catchError, map, Observable } from 'rxjs'
 import { ApiService } from '../../base/services/api.service'
+import { AlertService } from '../../base/services/alert.service'
+
+export interface InstansiPayload {
+    name: string
+    description?: string
+    instansiTypeCode?: string
+    provinsiId?: number | string | null
+    kabupatenId?: number | string | null
+    kotaId?: number | string | null
+}
+
+export interface InstansiUsage {
+    unitKerja: number
+    userInstansi: number
+    pesertaUkom: number
+    jf: number
+    canDelete: boolean
+    canChangeTypeRegion: boolean
+}
 
 @Injectable({
     providedIn: 'root',
@@ -9,7 +28,10 @@ import { ApiService } from '../../base/services/api.service'
 export class InstansiService {
     readonly BASE_PATH = '/api/v1/instansi'
 
-    constructor(private apiService: ApiService) {}
+    constructor(
+        private apiService: ApiService,
+        private alertService: AlertService,
+    ) {}
 
     findAll(): Observable<Instansi[]> {
         return this.apiService.getData(this.BASE_PATH).pipe(
@@ -89,28 +111,39 @@ export class InstansiService {
             )
     }
 
-    save(instansi: Instansi): void {
-        this.apiService.postData(this.BASE_PATH, instansi).pipe(
+    save(payload: InstansiPayload): Observable<Instansi> {
+        return this.apiService.postData(this.BASE_PATH, payload).pipe(
+            map((response: any) => new Instansi(response)),
             catchError((error) => {
-                console.error('Error fetching data', error)
+                this.alertService.showToast('Error', error?.error?.message || 'Gagal menyimpan instansi')
                 throw error
             }),
         )
     }
 
-    update(instansi: Instansi): void {
-        this.apiService.putData(this.BASE_PATH, instansi).pipe(
+    update(payload: InstansiPayload & { id: string }): Observable<Instansi> {
+        return this.apiService.putData(this.BASE_PATH, payload).pipe(
+            map((response: any) => new Instansi(response)),
             catchError((error) => {
-                console.error('Error fetching data', error)
+                this.alertService.showToast('Error', error?.error?.message || 'Gagal memperbarui instansi')
                 throw error
             }),
         )
     }
 
-    delete(id: string): void {
-        this.apiService.deleteData(`${this.BASE_PATH}/${id}`).pipe(
+    findUsage(id: string): Observable<InstansiUsage> {
+        return this.apiService.getData(`${this.BASE_PATH}/${id}/usage`).pipe(
             catchError((error) => {
-                console.error('Error fetching data', error)
+                this.alertService.showToast('Error', error?.error?.message || 'Gagal memeriksa pemakaian instansi')
+                throw error
+            }),
+        )
+    }
+
+    delete(id: string): Observable<void> {
+        return this.apiService.deleteData(`${this.BASE_PATH}/${id}`).pipe(
+            catchError((error) => {
+                this.alertService.showToast('Error', error?.error?.message || 'Gagal menghapus instansi')
                 throw error
             }),
         )

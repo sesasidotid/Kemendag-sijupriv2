@@ -1,84 +1,85 @@
-import { Component, EventEmitter, Output } from '@angular/core'
+import { Component, EventEmitter, OnInit, Output } from '@angular/core'
 import { CommonModule } from '@angular/common'
 import {
     FormControl,
     FormGroup,
-    FormsModule,
     ReactiveFormsModule,
-    Validators
+    Validators,
 } from '@angular/forms'
-import { Provinsi } from '../../../modules/maintenance/models/provinsi.model'
-import { KabKota } from '../../../modules/maintenance/models/kab-kota.model'
-import { LucideAngularModule } from 'lucide-angular'
-import { map, filter } from 'rxjs/operators'
-import { Observable } from 'rxjs'
 import { ApiService } from '../../../modules/base/services/api.service'
+import { HandlerService } from '../../../modules/base/services/handler.service'
+import { InstansiService } from '../../../modules/maintenance/services/instansi.service'
+import { InstansiType } from '../../../modules/maintenance/models/instansi-type.model'
+
+/** Hanya tipe ini yang ditambah manual; instansi daerah dibuat otomatis dari menu Provinsi / Kab-Kota. */
+const MANUAL_TYPES = ['IT1', 'IT2']
+
 @Component({
     selector: 'app-instasi-add',
     standalone: true,
-    imports: [
-        CommonModule,
-        ReactiveFormsModule,
-        FormsModule,
-        LucideAngularModule
-    ],
+    imports: [CommonModule, ReactiveFormsModule],
     templateUrl: './instasi-add.component.html',
-    styleUrl: './instasi-add.component.scss'
+    styleUrl: './instasi-add.component.scss',
 })
-export class InstasiAddComponent {
-    @Output() changeTabActive: EventEmitter<any> = new EventEmitter()
-    provinsiList$: Observable<Provinsi[]>
-    kabKotaList$: Observable<KabKota[]>
+export class InstasiAddComponent implements OnInit {
+    @Output() changeTabActive: EventEmitter<void> = new EventEmitter()
 
-    addInstasiForm: FormGroup
-    constructor(private apiService: ApiService) { }
+    form: FormGroup
+    instansiTypeList: InstansiType[] = []
+    isSubmitting: boolean = false
+
+    constructor(
+        private apiService: ApiService,
+        private instansiService: InstansiService,
+        private handlerService: HandlerService,
+    ) {}
 
     ngOnInit() {
-        this.handleFormInit()
-        this.getListProvinsi()
+        this.form = new FormGroup({
+            name: new FormControl('', [Validators.required, Validators.maxLength(255)]),
+            instansiTypeCode: new FormControl('', Validators.required),
+            description: new FormControl(''),
+        })
+        this.getInstansiTypeList()
     }
 
-    handleFormInit() {
-        this.addInstasiForm = new FormGroup({
-            instansi_type_code: new FormControl('', Validators.required),
-            provinsi_id: new FormControl(''),
-            kab_kota_id: new FormControl('')
+    getInstansiTypeList() {
+        this.apiService.getData('/api/v1/instansi_type').subscribe({
+            next: (response: any[]) => {
+                this.instansiTypeList = (response || [])
+                    .map((item) => new InstansiType(item))
+                    .filter((item) => MANUAL_TYPES.includes(item.code))
+            },
+            error: () => this.handlerService.handleAlert('Error', 'Gagal memuat tipe instansi'),
         })
     }
 
-    getListProvinsi() {
-        this.provinsiList$ = this.apiService
-            .getData(`/api/v1/provinsi/search?limit=10000`)
-            .pipe(
-                map(response =>
-                    response.data.map(
-                        (provinsi: { [key: string]: any }) => new Provinsi(provinsi)
-                    )
-                )
-            )
+    isInvalid(control: string): boolean {
+        const c = this.form.get(control)
+        return !!c && c.invalid && (c.dirty || c.touched)
     }
 
-    onProvinsiSwitch(event: Event) {
-        const provinsiId = (event.target as HTMLSelectElement).value
-
-        if (provinsiId) {
-            this.getKabKotaList(provinsiId)
+    submit() {
+        if (this.form.invalid || this.isSubmitting) {
+            this.form.markAllAsTouched()
+            return
         }
+        this.isSubmitting = true
+        const value = this.form.value
+        this.instansiService
+            .save({
+                name: value.name.trim(),
+                instansiTypeCode: value.instansiTypeCode,
+                description: value.description?.trim() || undefined,
+            })
+            .subscribe({
+                next: () => {
+                    this.isSubmitting = false
+                    this.handlerService.handleAlert('Success', 'Instansi berhasil ditambahkan')
+                    this.form.reset({ name: '', instansiTypeCode: '', description: '' })
+                    this.changeTabActive.emit()
+                },
+                error: () => (this.isSubmitting = false),
+            })
     }
-
-    getKabKotaList(provinsiId: string) {
-        this.kabKotaList$ = this.apiService
-            .getData(
-                `/api/v1/kab_kota/search?eq_provinsi|id=${provinsiId}&limit=10000`
-            )
-            .pipe(
-                map(response =>
-                    response.data.map(
-                        (kabKota: { [key: string]: any }) => new KabKota(kabKota)
-                    )
-                )
-            )
-    }
-
-    submit() { }
 }

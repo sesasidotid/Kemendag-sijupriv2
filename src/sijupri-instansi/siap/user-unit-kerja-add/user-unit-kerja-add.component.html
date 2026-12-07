@@ -41,11 +41,7 @@
                     Pilih Unit Kerja
                 </option>
 
-                <option *ngFor="let unitKerja of unitKerjaList" [value]="unitKerja.id">
-                    {{ unitKerja.name }}
-                </option>
-
-                <ng-container *ngIf="unitKerjaList.length != 0; else unitKerjaNotFound">
+                <ng-container *ngIf="unitKerjaList?.length != 0; else unitKerjaNotFound">
                     <option *ngFor="let unitKerja of unitKerjaList" [value]="unitKerja.id">
                         {{ unitKerja.name }}
                     </option>

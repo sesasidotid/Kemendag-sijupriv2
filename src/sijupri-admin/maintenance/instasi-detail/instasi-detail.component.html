@@ -1,0 +1,134 @@
+<button
+  *ngIf="showBackButton"
+  class="btn btn-sm btn-outline-secondary mb-3"
+  (click)="backToList()"
+>
+  <i class="mdi mdi-chevron-left"></i> Kembali
+</button>
+
+<div *ngIf="isLoading" class="d-flex justify-content-center py-5">
+  <div class="spinner-border" role="status">
+    <span class="visually-hidden">Loading...</span>
+  </div>
+</div>
+
+<div *ngIf="!isLoading && notFound" class="alert alert-danger">
+  Data instansi tidak ditemukan.
+</div>
+
+<ng-container *ngIf="!isLoading && !notFound">
+  <div *ngIf="isDeleted" class="alert alert-secondary">
+    Instansi ini sudah dihapus.
+  </div>
+
+  <div *ngIf="missingRegion" class="alert alert-warning">
+    <i class="mdi mdi-alert-outline"></i>
+    Wilayah ({{ missingRegion }}) untuk instansi ini belum diisi. Surat
+    rekomendasi UKom bagi JF di instansi ini tidak dapat dibentuk dengan benar
+    sampai wilayahnya dilengkapi.
+  </div>
+
+  <div class="row mb-3">
+    <label class="col-sm-3 col-form-label fw-bold">Nama Instansi</label>
+    <div class="col-sm-9">
+      <p class="pt-2 mb-0">: {{ instansi.name }}</p>
+    </div>
+  </div>
+
+  <div class="row mb-3">
+    <label class="col-sm-3 col-form-label fw-bold">Tipe Instansi</label>
+    <div class="col-sm-9">
+      <p class="pt-2 mb-0">
+        : {{ instansiTypeName }}
+        <span class="text-muted">({{ instansi.instansiTypeCode || '-' }})</span>
+      </p>
+    </div>
+  </div>
+
+  <ng-container *ngIf="isRegional">
+    <div class="row mb-3">
+      <label class="col-sm-3 col-form-label fw-bold">Provinsi</label>
+      <div class="col-sm-9">
+        <p class="pt-2 mb-0">: {{ provinsiName }}</p>
+      </div>
+    </div>
+
+    <div *ngIf="instansi.instansiTypeCode !== 'IT3'" class="row mb-3">
+      <label class="col-sm-3 col-form-label fw-bold">{{ kabKotaLabel }}</label>
+      <div class="col-sm-9">
+        <p class="pt-2 mb-0">: {{ kabKotaName }}</p>
+      </div>
+    </div>
+  </ng-container>
+
+  <div *ngIf="description" class="row mb-3">
+    <label class="col-sm-3 col-form-label fw-bold">Deskripsi</label>
+    <div class="col-sm-9">
+      <p class="pt-2 mb-0">: {{ description }}</p>
+    </div>
+  </div>
+
+  <div class="row g-3 my-2">
+    <div class="col-md-4">
+      <div class="border rounded p-3 h-100">
+        <div class="text-muted small">Unit Kerja</div>
+        <div class="fs-4 fw-bold">{{ totals.unitKerja ?? '-' }}</div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="border rounded p-3 h-100">
+        <div class="text-muted small">User Instansi</div>
+        <div class="fs-4 fw-bold">{{ totals.userInstansi ?? '-' }}</div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="border rounded p-3 h-100">
+        <div class="text-muted small">JF Aktif</div>
+        <div class="fs-4 fw-bold">{{ totals.jf ?? '-' }}</div>
+      </div>
+    </div>
+  </div>
+
+  <ul class="nav nav-tabs mt-4 mb-3">
+    <li class="nav-item">
+      <button
+        type="button"
+        class="nav-link"
+        [class.active]="activeTab === 'unit-kerja'"
+        (click)="setTab('unit-kerja')"
+      >
+        Unit Kerja
+      </button>
+    </li>
+    <li class="nav-item">
+      <button
+        type="button"
+        class="nav-link"
+        [class.active]="activeTab === 'user-instansi'"
+        (click)="setTab('user-instansi')"
+      >
+        User Instansi
+      </button>
+    </li>
+    <li class="nav-item">
+      <button
+        type="button"
+        class="nav-link"
+        [class.active]="activeTab === 'jf'"
+        (click)="setTab('jf')"
+      >
+        JF
+      </button>
+    </li>
+  </ul>
+
+  <app-pagable
+    *ngIf="activeTab === 'unit-kerja'"
+    [pagable]="unitKerjaPagable"
+  ></app-pagable>
+  <app-pagable
+    *ngIf="activeTab === 'user-instansi'"
+    [pagable]="userInstansiPagable"
+  ></app-pagable>
+  <app-pagable *ngIf="activeTab === 'jf'" [pagable]="jfPagable"></app-pagable>
+</ng-container>

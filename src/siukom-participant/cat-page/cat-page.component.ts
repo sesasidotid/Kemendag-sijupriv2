@@ -13,7 +13,7 @@ import { RoomUkom } from '@/modules/ukom/models/cat/room-ukom.model'
 import { HandlerService } from '@/modules/base/services/handler.service'
 import { ConfirmationService } from '@/modules/base/services/confirmation.service'
 import { ActivatedRoute, Router, RouterModule } from '@angular/router'
-import { EMPTY, finalize, Subject, switchMap, take, tap } from 'rxjs'
+import { EMPTY, finalize, forkJoin, Subject, switchMap, take, tap } from 'rxjs'
 import { ReactiveFormsModule } from '@angular/forms'
 import { ExamAttendance } from '@/modules/ukom/models/cat/exam-attendance'
 import { CatService } from '@/modules/ukom/services/cat.service'
@@ -140,6 +140,11 @@ export class CatPageComponent {
     @HostListener('document:fullscreenchange', [])
     handleFullscreenChange() {
         this.securityService.handleFullscreenExit()
+    }
+
+    @HostListener('window:focus', [])
+    onFocus() {
+        this.securityService.handleFocus()
     }
 
     backWithConfirmation() {
@@ -327,15 +332,19 @@ export class CatPageComponent {
                         catSchedule.endTime,
                     )
 
-                    return this.catService.getExamAttendance(
-                        catSchedule.id,
-                        participantUkom.id,
-                    )
+                    // Wait for additional time config before starting the timer
+                    return forkJoin({
+                        attendance: this.catService.getExamAttendance(
+                            catSchedule.id,
+                            participantUkom.id,
+                        ),
+                        additionalTime: this.timerService.loadSystemConfig(),
+                    })
                 }),
                 finalize(() => this.isLoadingRoomUkom.set(false)),
             )
             .subscribe({
-                next: (attendance) => {
+                next: ({ attendance }) => {
                     this.examAttendance = attendance
                     if (this.examAttendance.startAt) {
                         this.examAttendance.startAt = this.catService

@@ -4,6 +4,16 @@ import { catchError, map, Observable } from 'rxjs'
 import { ApiService } from '../../base/services/api.service'
 import { AlertService } from '../../base/services/alert.service'
 
+export interface UnitKerjaUsage {
+    jf: number
+    userUnitKerja: number
+    formasi: number
+    pendingTask: number
+    pendingTaskList: { workflowName: string; label: string; total: number }[]
+    canDelete: boolean
+    canChangeInstansi: boolean
+}
+
 @Injectable({
     providedIn: 'root',
 })
@@ -54,8 +64,8 @@ export class UnitKerjaService {
         )
     }
 
-    update(unitKerja: UnitKerja): void {
-        this.apiService.putData(this.BASE_PATH, unitKerja).pipe(
+    update(unitKerja: UnitKerja): Observable<UnitKerja> {
+        return this.apiService.putData(this.BASE_PATH, unitKerja).pipe(
             catchError((error) => {
                 console.error('Error fetching data', error)
                 this.alertService.showToast('Error', error.error.message)
@@ -64,8 +74,20 @@ export class UnitKerjaService {
         )
     }
 
-    delete(nip: string): Observable<void> {
-        return this.apiService.deleteData(`${this.BASE_PATH}/${nip}`).pipe(
+    findUsage(unitKerjaId: string): Observable<UnitKerjaUsage> {
+        return this.apiService
+            .getData(`${this.BASE_PATH}/${unitKerjaId}/usage`)
+            .pipe(
+                catchError((error) => {
+                    console.error('Error fetching data', error)
+                    this.alertService.showToast('Error', error.error.message)
+                    throw error
+                }),
+            )
+    }
+
+    delete(unitKerjaId: string): Observable<void> {
+        return this.apiService.deleteData(`${this.BASE_PATH}/${unitKerjaId}`).pipe(
             catchError((error) => {
                 console.error('Error fetching data', error)
                 this.alertService.showToast('Error', error.error.message)

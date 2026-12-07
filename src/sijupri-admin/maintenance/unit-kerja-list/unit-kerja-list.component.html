@@ -1,1 +1,14 @@
-<app-pagable [pagable]="pagable"></app-pagable>
+<app-pagable [pagable]="pagable" [refresh]="refresh"></app-pagable>
+
+<app-modal
+  *ngIf="isModalOpen$ | async"
+  [title]="'Update Data Unit Kerja'"
+  (toggle)="toggleModal()"
+  [enableFooter]="false"
+  [size]="'xl'"
+>
+  <app-unit-kerja-update
+    [id]="selectedUnitKerjaId"
+    (submitComplete)="handleEditComplete()"
+  ></app-unit-kerja-update>
+</app-modal>

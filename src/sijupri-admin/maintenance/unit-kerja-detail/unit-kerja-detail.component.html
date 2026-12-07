@@ -6,70 +6,122 @@
   <i class="mdi mdi-chevron-left"></i> Kembali
 </button>
 
-<div class="row">
-  <div [ngClass]="true ? 'col-lg-8' : 'col-lg-12'">
-    <div *ngIf="instasi" class="row mb-3">
-      <label for="" class="col-sm-3 col-form-label fw-bold">Instansi</label>
-      <div class="col-sm-9">
-        <div
-          *ngIf="isInstansiLoading$ | async; else instansiHadItem"
-          class="d-flex"
-        >
-          <div class="spinner-border" role="status">
-            <span class="visually-hidden">Loading...</span>
+<div *ngIf="isUnitKerjaLoading$ | async" class="d-flex justify-content-center py-5">
+  <div class="spinner-border" role="status">
+    <span class="visually-hidden">Loading...</span>
+  </div>
+</div>
+
+<div *ngIf="!(isUnitKerjaLoading$ | async) && notFound" class="alert alert-danger">
+  Data unit kerja tidak ditemukan.
+</div>
+
+<ng-container *ngIf="!(isUnitKerjaLoading$ | async) && !notFound">
+  <div *ngIf="isDeleted" class="alert alert-secondary">Unit kerja ini sudah dihapus.</div>
+
+  <div class="row">
+    <div [ngClass]="unitKerja.latitude && unitKerja.longitude ? 'col-lg-8' : 'col-lg-12'">
+      <div class="row mb-3">
+        <label class="col-sm-3 col-form-label fw-bold">Instansi</label>
+        <div class="col-sm-9">
+          <div *ngIf="isInstansiLoading$ | async; else instansiHadItem" class="d-flex pt-2">
+            <div class="spinner-border spinner-border-sm" role="status">
+              <span class="visually-hidden">Loading...</span>
+            </div>
           </div>
+          <ng-template #instansiHadItem>
+            <p class="pt-2 mb-0">
+              :
+              <a *ngIf="instasi.name; else noInstansi" href="javascript:void(0)" (click)="openInstansi()">
+                {{ instasi.name }}
+              </a>
+              <ng-template #noInstansi>-</ng-template>
+            </p>
+          </ng-template>
         </div>
       </div>
 
-      <ng-template #instansiHadItem>
-        <p class="pt-2">: {{ instasi.name }}</p>
-      </ng-template>
-    </div>
+      <div class="row mb-3">
+        <label class="col-sm-3 col-form-label fw-bold">Unit Kerja</label>
+        <div class="col-sm-9">
+          <p class="pt-2 mb-0">: {{ unitKerja.name }}</p>
+        </div>
+      </div>
 
-    <div class="row mb-3">
-      <label for="" class="col-sm-3 col-form-label fw-bold">Unit Kerja </label>
-      <div class="col-sm-9">
-        <p class="pt-2">: {{ unitKerja.name }}</p>
+      <div class="row mb-3">
+        <label class="col-sm-3 col-form-label fw-bold">Phone</label>
+        <div class="col-sm-9">
+          <p class="pt-2 mb-0">: {{ unitKerja.phone || '-' }}</p>
+        </div>
+      </div>
+
+      <div class="row mb-3">
+        <label class="col-sm-3 col-form-label fw-bold">Alamat</label>
+        <div class="col-sm-9">
+          <p class="pt-2 mb-0">: {{ unitKerja.alamat || '-' }}</p>
+        </div>
+      </div>
+
+      <div class="row mb-3">
+        <label class="col-sm-3 col-form-label fw-bold">Wilayah</label>
+        <div class="col-sm-9">
+          <p class="pt-2 mb-0">: {{ wilayahName || '-' }}</p>
+        </div>
+      </div>
+
+      <div class="row g-3 mb-3">
+        <div class="col-md-6">
+          <div class="border rounded p-3 h-100">
+            <div class="text-muted small">User Unit Kerja</div>
+            <div class="fs-4 fw-bold">{{ totals.userUnitKerja ?? '-' }}</div>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="border rounded p-3 h-100">
+            <div class="text-muted small">JF Aktif</div>
+            <div class="fs-4 fw-bold">{{ totals.jf ?? '-' }}</div>
+          </div>
+        </div>
       </div>
     </div>
 
-    <div class="row mb-3">
-      <label for="" class="col-sm-3 col-form-label fw-bold">Phone </label>
-      <div class="col-sm-9">
-        <p class="pt-2">: {{ unitKerja.phone }}</p>
-      </div>
-    </div>
-
-    <div class="row mb-3">
-      <label for="" class="col-sm-3 col-form-label fw-bold">Alamat </label>
-      <div class="col-sm-9">
-        <p class="pt-2">: {{ unitKerja.alamat }}</p>
-      </div>
-    </div>
-
-    <div class="row mb-3">
-      <label for="" class="col-sm-3 col-form-label fw-bold">Wilayah </label>
-      <div class="col-sm-9">
-        <p class="pt-2">: {{ wilayahName }}</p>
-      </div>
+    <div class="col-lg-4 mt-3 mt-lg-0" *ngIf="unitKerja.latitude && unitKerja.longitude">
+      <app-map
+        [type]="'unit-kerja'"
+        [defaultLat]="unitKerja.latitude"
+        [defaultLng]="unitKerja.longitude"
+        [enableEditMarker]="enableEditMap"
+      >
+      </app-map>
     </div>
   </div>
-  <div
-    class="col-lg-4 mt-3 mt-lg-0"
-    *ngIf="
-      !(isUnitKerjaLoading$ | async) &&
-      unitKerja.latitude &&
-      unitKerja.longitude
-    "
-  >
-    <app-map
-      [type]="'unit-kerja'"
-      [defaultLat]="unitKerja.latitude"
-      [defaultLng]="unitKerja.longitude"
-      [enableEditMarker]="enableEditMap"
-    >
-    </app-map>
-    <!-- <app-map [type]="'unit-kerja'" [defaultLat]="-6.1754" [defaultLng]="106.8272">
-  </app-map> -->
-  </div>
-</div>
+
+  <ul class="nav nav-tabs mt-4 mb-3">
+    <li class="nav-item">
+      <button
+        type="button"
+        class="nav-link"
+        [class.active]="activeTab === 'user-unit-kerja'"
+        (click)="setTab('user-unit-kerja')"
+      >
+        User Unit Kerja
+      </button>
+    </li>
+    <li class="nav-item">
+      <button
+        type="button"
+        class="nav-link"
+        [class.active]="activeTab === 'jf'"
+        (click)="setTab('jf')"
+      >
+        JF
+      </button>
+    </li>
+  </ul>
+
+  <app-pagable
+    *ngIf="activeTab === 'user-unit-kerja'"
+    [pagable]="userUnitKerjaPagable"
+  ></app-pagable>
+  <app-pagable *ngIf="activeTab === 'jf'" [pagable]="jfPagable"></app-pagable>
+</ng-container>

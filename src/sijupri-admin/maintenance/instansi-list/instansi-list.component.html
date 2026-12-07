@@ -1,6 +1,20 @@
 <ng-container *ngIf="(tab$ | async) === 0">
   <app-pagable [pagable]="pagable" [refresh]="refreshToggle"></app-pagable>
 </ng-container>
-<!-- <ng-container *ngIf="(tab$ | async) === 1">
+
+<ng-container *ngIf="(tab$ | async) === 1">
   <app-instasi-add (changeTabActive)="handleTabChange(0)"></app-instasi-add>
-</ng-container> -->
+</ng-container>
+
+<app-modal
+  *ngIf="isModalOpen$ | async"
+  [title]="'Update Data Instansi'"
+  (toggle)="toggleModal()"
+  [enableFooter]="false"
+  [size]="'lg'"
+>
+  <app-instasi-update
+    [id]="selectedInstansiId"
+    (submitComplete)="handleEditComplete()"
+  ></app-instasi-update>
+</app-modal>

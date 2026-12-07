@@ -1,0 +1,112 @@
+<div *ngIf="isLoading" class="d-flex justify-content-center py-4">
+  <div class="spinner-border" role="status">
+    <span class="visually-hidden">Loading...</span>
+  </div>
+</div>
+
+<form *ngIf="!isLoading" [formGroup]="form" (ngSubmit)="submit()">
+  <div class="row mb-3">
+    <label for="editInstansiName" class="col-sm-3 col-form-label fw-bold">
+      Nama <span class="text-danger">*</span>
+    </label>
+    <div class="col-sm-9">
+      <input id="editInstansiName" type="text" class="form-control" formControlName="name" />
+      <small *ngIf="isInvalid('name')" class="text-danger">
+        Nama instansi wajib diisi (maksimal 255 karakter).
+      </small>
+    </div>
+  </div>
+
+  <div class="row mb-3">
+    <label class="col-sm-3 col-form-label fw-bold">Tipe</label>
+    <div class="col-sm-9">
+      <p class="pt-2 mb-0">
+        {{ instansiTypeName }}
+        <span class="text-muted">({{ instansi.instansiTypeCode || '-' }})</span>
+      </p>
+    </div>
+  </div>
+
+  <!-- Wilayah sudah terisi: hanya ditampilkan -->
+  <ng-container *ngIf="regionKind && !needsRegion">
+    <div class="row mb-3">
+      <label class="col-sm-3 col-form-label fw-bold">Provinsi</label>
+      <div class="col-sm-9">
+        <p class="pt-2 mb-0">{{ provinsiName }}</p>
+      </div>
+    </div>
+    <div *ngIf="regionKind !== 'provinsi'" class="row mb-3">
+      <label class="col-sm-3 col-form-label fw-bold">{{ kabKotaLabel }}</label>
+      <div class="col-sm-9">
+        <p class="pt-2 mb-0">{{ kabKotaName }}</p>
+      </div>
+    </div>
+  </ng-container>
+
+  <!-- Wilayah masih kosong: wajib dilengkapi -->
+  <ng-container *ngIf="needsRegion">
+    <div class="alert alert-warning">
+      Wilayah instansi ini belum diisi. Lengkapi wilayahnya agar surat rekomendasi
+      UKom dan pilihan instansi per wilayah berfungsi dengan benar.
+    </div>
+
+    <div class="row mb-3">
+      <label for="editProvinsi" class="col-sm-3 col-form-label fw-bold">
+        Provinsi <span class="text-danger">*</span>
+      </label>
+      <div class="col-sm-9">
+        <select
+          id="editProvinsi"
+          class="form-select"
+          formControlName="provinsiId"
+          (change)="onProvinsiChange()"
+        >
+          <option value="" hidden>Pilih Provinsi</option>
+          <option *ngFor="let p of provinsiList" [value]="p.id">{{ p.name }}</option>
+        </select>
+        <small *ngIf="isInvalid('provinsiId')" class="text-danger">Provinsi wajib dipilih.</small>
+      </div>
+    </div>
+
+    <div *ngIf="regionKind !== 'provinsi'" class="row mb-3">
+      <label for="editKabKota" class="col-sm-3 col-form-label fw-bold">
+        {{ kabKotaLabel }} <span class="text-danger">*</span>
+      </label>
+      <div class="col-sm-9">
+        <select
+          id="editKabKota"
+          class="form-select"
+          formControlName="kabKotaId"
+          [attr.disabled]="!form.value.provinsiId ? true : null"
+        >
+          <option value="" hidden>Pilih {{ kabKotaLabel }}</option>
+          <option *ngFor="let k of kabKotaList" [value]="k.id">{{ k.name }}</option>
+        </select>
+        <small *ngIf="isInvalid('kabKotaId')" class="text-danger">
+          {{ kabKotaLabel }} wajib dipilih.
+        </small>
+      </div>
+    </div>
+  </ng-container>
+
+  <div class="row mb-3">
+    <label for="editInstansiDescription" class="col-sm-3 col-form-label fw-bold">
+      Deskripsi
+    </label>
+    <div class="col-sm-9">
+      <textarea
+        id="editInstansiDescription"
+        class="form-control"
+        rows="2"
+        formControlName="description"
+      ></textarea>
+    </div>
+  </div>
+
+  <div class="text-end">
+    <button type="submit" class="btn btn-success" [disabled]="form.invalid || isSubmitting">
+      <span *ngIf="isSubmitting" class="spinner-border spinner-border-sm me-1"></span>
+      Simpan
+    </button>
+  </div>
+</form>

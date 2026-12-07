@@ -1,0 +1,4 @@
+// Peta lebih pendek di detail unit kerja admin; komponen peta lain tetap 600px.
+:host ::ng-deep app-map .h600px {
+    height: 360px;
+}

@@ -1,5 +1,8 @@
-import { Injectable, signal } from '@angular/core'
+import { inject, Injectable, signal } from '@angular/core'
 import { HandlerService } from '@/modules/base/services/handler.service'
+import { ApiService } from '@/modules/base/services/api.service'
+import { SystemConfig } from '@/modules/base/models/system-config.model'
+import { catchError, map, Observable, of, tap, timeout } from 'rxjs'
 
 /**
  * Service responsible for managing exam timer, countdown, and time-based auto-submission
@@ -10,8 +13,10 @@ import { HandlerService } from '@/modules/base/services/handler.service'
 export class CatExamTimerService {
     readonly remainingTime = signal('00:00:00')
     readonly remainingSeconds = signal(0)
+    private api = inject(ApiService)
 
     private countdownInterval: any
+    private additionalTimeMinutes = 0
     private onTimeExpiredCallback?: () => void
 
     constructor(private handler: HandlerService) {}
@@ -38,11 +43,12 @@ export class CatExamTimerService {
 
         const now = new Date().getTime()
         const startTime = new Date(startAt).getTime()
-        const durationMs = duration * 60 * 60 * 1000 // duration in hours
+        const extraMs = this.additionalTimeMinutes * 60 * 1000
+        const durationMs = duration * 60 * 60 * 1000 + extraMs // duration in hours + additional time
         const elapsedTime = now - startTime // Time already spent
         const remainingDuration = durationMs - elapsedTime // Time left from allocated duration
         const calculatedEndTime = now + remainingDuration // When duration would end
-        const hardEndTime = examEndTime.getTime()
+        const hardEndTime = examEndTime.getTime() + extraMs
         const effectiveEndTime = Math.min(calculatedEndTime, hardEndTime)
 
         const initialTimeLeft = effectiveEndTime - now
@@ -124,5 +130,25 @@ export class CatExamTimerService {
         if (this.onTimeExpiredCallback) {
             this.onTimeExpiredCallback()
         }
+    }
+
+    /**
+     * Load additional exam time (minutes) from system config.
+     * Must complete before startCountdown() so the extra time is applied.
+     * Falls back to 0 on error, timeout, or invalid value so the exam can still start.
+     */
+    loadSystemConfig(): Observable<number> {
+        return this.api.getData('/api/v1/sys_conf/UKM_ADDITIONAL_TIME').pipe(
+            timeout(5000), // don't block exam start if this request hangs
+            map((res: SystemConfig) => {
+                const minutes = parseInt(res?.value, 10)
+                return Number.isFinite(minutes) && minutes > 0 ? minutes : 0
+            }),
+            catchError((err) => {
+                console.error('Failed to load UKM_ADDITIONAL_TIME:', err)
+                return of(0)
+            }),
+            tap((minutes) => (this.additionalTimeMinutes = minutes)),
+        )
     }
 }
