@@ -1,0 +1,5 @@
+// Override Velzon `.footer { position: absolute; bottom: 0 }` yang membuat footer
+// menempel ke dasar <html> dan bisa menimpa konten (mis. saat data masih loading).
+.footer {
+    position: static;
+}

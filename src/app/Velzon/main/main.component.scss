@@ -17,3 +17,17 @@
     }
 
 }
+
+// Footer ikut alur normal: main-content minimal setinggi layar,
+// page-content mengisi sisa ruang, footer selalu tepat di bawah konten.
+.main-content {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+.page-content {
+    flex: 1 0 auto;
+    // Velzon memberi padding-bottom 60px untuk ruang footer absolute; tidak perlu lagi.
+    padding-bottom: 1.5rem;
+}
