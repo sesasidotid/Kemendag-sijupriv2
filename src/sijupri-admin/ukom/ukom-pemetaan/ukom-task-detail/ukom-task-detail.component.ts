@@ -11,6 +11,7 @@ import {
     map,
     Observable,
     of,
+    switchMap,
     tap,
 } from 'rxjs'
 import { ApiService } from '@/modules/base/services/api.service'
@@ -26,7 +27,7 @@ import {
 
 import { ModalComponent } from '@/modules/base/components/modal/modal.component'
 import { DataDokumenUkom } from '@/modules/ukom/models/data-dukung'
-import { FileHandlerComponent } from '@/modules/base/components/file-handler/file-handler.component' 
+import { FileHandlerComponent } from '@/modules/base/components/file-handler/file-handler.component'
 
 import { FIleHandler } from '@/modules/base/commons/file-handler/file-handler'
 import {
@@ -63,6 +64,8 @@ import { UkomGradeService } from '@/modules/ukom/services/ukom-grade.service'
 import { UkomGrade } from '@/modules/ukom/models/ukom-grade'
 import { UkomGradeTableComponent } from '@/modules/base/components/ukom-grade-table/ukom-grade-table.component'
 import { toObservable } from '@angular/core/rxjs-interop'
+import { UnitKerjaService } from '@/modules/maintenance/services/unit-kerja.service'
+import { InstansiService } from '@/modules/maintenance/services/instansi.service'
 
 @Component({
     selector: 'app-ukom-task-detail',
@@ -137,8 +140,12 @@ export class UkomTaskDetailComponent {
     ukomGrade = signal<UkomGrade>(new UkomGrade())
     allScoreLoading = signal(false)
     protected readonly ExamTypeCategory = ExamTypeCategory
-    showSecretKey = false;
-    
+    showSecretKey = false
+
+    unitKerjaService = inject(UnitKerjaService)
+    instansiService = inject(InstansiService)
+    instansiName = signal<string>(null)
+
     constructor(
         private activatedRoute: ActivatedRoute,
         private apiService: ApiService,
@@ -329,15 +336,45 @@ export class UkomTaskDetailComponent {
         )
     }
 
-    transformInstansiName(value: string): string {
-        if (!value) return null
+    transformInstansiName(): string {
+        const jenisInstansi = this.participant.jenisInstansi ?? null
+        let value: string | undefined = null
 
-        if (value === 'KEMENTERIAN_ESDM') return 'Kementrian ESDM'
+        if (null !== jenisInstansi) {
+            if (jenisInstansi === 'KEMENTERIAN_ESDM') {
+                return 'Kementrian ESDM'
+            }
 
-        return value
-            .toLowerCase() // Ubah ke lowercase semua dulu
-            .replace(/_/g, ' ') // Ganti underscore dengan spasi
-            .replace(/\b\w/g, (char) => char.toUpperCase()) // Kapitalisasi setiap kata
+            value = jenisInstansi
+                .toLowerCase() // Ubah ke lowercase semua dulu
+                .replace(/_/g, ' ') // Ganti underscore dengan spasi
+                .replace(/\b\w/g, (char) => char.toUpperCase()) // Kapitalisasi setiap kata
+        } else {
+            value = this.instansiName() ?? null
+        }
+
+        return value ?? '-'
+    }
+
+    getInstansiName(unitKerjaId: string) {
+        if (!unitKerjaId) {
+            this.instansiName.set(null)
+            return
+        }
+
+        this.unitKerjaService
+            .findById(unitKerjaId)
+            .pipe(
+                switchMap((unitKerja) =>
+                    unitKerja?.instansiId
+                        ? this.instansiService.findById(unitKerja.instansiId)
+                        : of(null),
+                ),
+                catchError(() => of(null)),
+            )
+            .subscribe((instansi) =>
+                this.instansiName.set(instansi?.name ?? null),
+            )
     }
 
     calculateAge(
@@ -495,6 +532,10 @@ export class UkomTaskDetailComponent {
                         this.predikat2Name = participant.predikatKinerja2Name
                     } else {
                         this.assignPredikat2ById(participant.predikatKinerja2Id)
+                    }
+
+                    if (participant.unitKerjaId) {
+                        this.getInstansiName(participant.unitKerjaId)
                     }
 
                     this.getAllScores(participant)

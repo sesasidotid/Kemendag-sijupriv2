@@ -31,6 +31,7 @@ import { MultiSelectComponent } from '@/modules/base/components/multi-select/mul
 import { UkomMiscellaneousService } from '@/modules/ukom/services/ukom-miscellaneous.service'
 import { ExamType } from '@/modules/ukom/models/exam-type.model'
 import { UkomExaminerService } from '@/modules/ukom/services/ukom-examiner.service'
+import { ForcePasswordFormComponent } from '@/modules/base/components/force-password-form/force-password-form.component'
 
 @Component({
     selector: 'app-ukom-examiner-list',
@@ -45,6 +46,7 @@ import { UkomExaminerService } from '@/modules/ukom/services/ukom-examiner.servi
         LoadingButtonComponent,
         InvalidOnTouchDirective,
         MultiSelectComponent,
+        ForcePasswordFormComponent,
     ],
     templateUrl: './ukom-examiner-list.component.html',
     styleUrl: './ukom-examiner-list.component.scss',
@@ -55,8 +57,11 @@ export class UkomExaminerListComponent implements OnInit {
     ukomMiscellaneousService = inject(UkomMiscellaneousService)
     pagable: Pagable
     refreshToggle: boolean = false
+    userId: string
 
     isModalOpen$ = new BehaviorSubject<boolean>(false)
+    isResetPasswordModalOpen$ = new BehaviorSubject<boolean>(false)
+
     editExaminerForm: FormGroup
     isLoading$ = new BehaviorSubject<boolean>(false)
 
@@ -177,6 +182,15 @@ export class UkomExaminerListComponent implements OnInit {
             .addActionColumn(
                 new ActionColumnBuilder()
                     .setAction((data: ExaminerUkom) => {
+                        this.userId = data.userId
+                        this.resetPasswordtoggleModal()
+                    }, 'warning')
+                    .withIcon('password')
+                    .build(),
+            )
+            .addActionColumn(
+                new ActionColumnBuilder()
+                    .setAction((data: ExaminerUkom) => {
                         this.delete(data)
                     }, 'danger')
                     .withIcon('danger')
@@ -221,6 +235,12 @@ export class UkomExaminerListComponent implements OnInit {
 
     toggleModal() {
         this.isModalOpen$.next(!this.isModalOpen$.value)
+    }
+
+    resetPasswordtoggleModal() {
+        this.isResetPasswordModalOpen$.next(
+            !this.isResetPasswordModalOpen$.value,
+        )
     }
 
     handleRefreshToggle() {

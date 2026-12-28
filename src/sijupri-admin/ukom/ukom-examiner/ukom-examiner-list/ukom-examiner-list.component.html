@@ -89,3 +89,15 @@
         </div>
     </form>
 </app-modal>
+
+<app-modal
+    (toggle)="resetPasswordtoggleModal()"
+    *ngIf="isResetPasswordModalOpen$ | async"
+    [enableFooter]="false"
+    [title]="'Update Password'"
+>
+    <app-force-password-form
+        (passwordUpdated)="resetPasswordtoggleModal()"
+        [userId]="userId"
+    />
+</app-modal>

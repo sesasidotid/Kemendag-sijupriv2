@@ -1,5 +1,6 @@
 import { ModalComponent } from './../../../modules/base/components/modal/modal.component'
-import { Component, inject, signal } from '@angular/core'
+import { Component, DestroyRef, inject, signal } from '@angular/core'
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop'
 import { PagableComponent } from '../../../modules/base/components/pagable/pagable.component'
 import {
     ActionColumnBuilder,
@@ -7,7 +8,7 @@ import {
     PageFilterBuilder,
     PrimaryColumnBuilder,
 } from '../../../modules/base/commons/pagable/pagable-builder'
-import { Router } from '@angular/router'
+import { ActivatedRoute, Params, Router } from '@angular/router'
 import { Pagable } from '../../../modules/base/commons/pagable/pagable'
 import { CommonModule, TitleCasePipe } from '@angular/common'
 import { BehaviorSubject, map } from 'rxjs'
@@ -51,6 +52,8 @@ export class JfListComponent {
     kabKotaService = inject(KabKotaService)
     instansiService = inject(InstansiService)
     titleCase = inject(TitleCasePipe)
+    private route = inject(ActivatedRoute)
+    private destroyRef = inject(DestroyRef)
     refresh: boolean
 
     instansiType = signal<InstansiType[]>([])
@@ -61,6 +64,7 @@ export class JfListComponent {
     private selectedInstansiType = ''
     private selectedProvinsiId = ''
     private selectedKabKotaId = ''
+    private selectedInstansiId = ''
 
     private readonly dependentFilterKeys = [
         'eq_provinsiId',
@@ -82,7 +86,49 @@ export class JfListComponent {
 
     ngOnInit() {
         this.handlePagable()
+        // Harus subscribe sebelum PagableComponent dibuat, supaya filter turunan
+        // sudah tersedia saat request data pertama dikirim.
+        this.route.queryParams
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe((params) => this.restoreFilters(params))
         this.initInstansiTypeOptions()
+    }
+
+    private restoreFilters(params: Params): void {
+        const type = params['eq_instansiType'] ?? ''
+        const provinsiId = ['IT3', 'IT4', 'IT5'].includes(type)
+            ? (params['eq_provinsiId'] ?? '')
+            : ''
+        const kabKotaKey =
+            type === 'IT4'
+                ? 'eq_kabupatenId'
+                : type === 'IT5'
+                  ? 'eq_kotaId'
+                  : null
+        const kabKotaId =
+            kabKotaKey && provinsiId ? (params[kabKotaKey] ?? '') : ''
+        const instansiId = ['IT1', 'IT2'].includes(type)
+            ? (params['eq_instansiId'] ?? '')
+            : ''
+
+        if (
+            type === this.selectedInstansiType &&
+            provinsiId === this.selectedProvinsiId &&
+            kabKotaId === this.selectedKabKotaId &&
+            instansiId === this.selectedInstansiId
+        ) {
+            return
+        }
+
+        // Memuat ulang opsi tiap tingkat; nilai turunannya di-reset oleh handler
+        // sehingga harus diisi berurutan dari induk ke anak.
+        this.onInstansiTypeChange(type)
+        if (provinsiId) {
+            this.onProvinsiChange(provinsiId)
+        }
+        this.selectedKabKotaId = kabKotaId
+        this.selectedInstansiId = instansiId
+        this.updateFilterPagable()
     }
 
     initInstansiTypeOptions() {
@@ -238,6 +284,8 @@ export class JfListComponent {
                 'eq_instansiId',
                 'Instansi Perdagangan',
                 this.instansiToOptions(),
+                (value) => this.onInstansiChange(value),
+                this.selectedInstansiId,
             )
         }
 
@@ -247,6 +295,8 @@ export class JfListComponent {
                 'eq_instansiId',
                 'Instansi Kementerian',
                 this.instansiToOptions(),
+                (value) => this.onInstansiChange(value),
+                this.selectedInstansiId,
             )
         }
 
@@ -307,6 +357,7 @@ export class JfListComponent {
         this.selectedInstansiType = value ? String(value) : ''
         this.selectedProvinsiId = ''
         this.selectedKabKotaId = ''
+        this.selectedInstansiId = ''
         this.provinsiList.set([])
         this.kabKotaList.set([])
         this.instansiList.set([])
@@ -342,6 +393,10 @@ export class JfListComponent {
     private onKabKotaChange(value: string | number | boolean): void {
         this.selectedKabKotaId = value ? String(value) : ''
         this.updateFilterPagable()
+    }
+
+    private onInstansiChange(value: string | number | boolean): void {
+        this.selectedInstansiId = value ? String(value) : ''
     }
 
     private fetchProvinsi(): void {

@@ -38,6 +38,8 @@ import { ScoreValue } from '@/modules/ukom/models/cat/score-value.type'
 import { ExamSchedule } from '@/modules/ukom/models/exam-schedule/exam-schedule.model'
 import { TanggalWaktuIndoPipe } from '@/modules/base/pipes/tangga-waktu.pipe'
 import { KabKota } from '@/modules/maintenance/models/kab-kota.model'
+import { UnitKerjaService } from '@/modules/maintenance/services/unit-kerja.service'
+import { InstansiService } from '@/modules/maintenance/services/instansi.service'
 
 @Component({
     selector: 'app-ukom-task-detail',
@@ -86,7 +88,7 @@ export class UkomTaskDetailComponent implements OnInit {
     selectedScheduleId = signal<string>(null)
     selectedExamTypeCode = signal<string>(null)
     isScoreModalOpen = signal(false)
-    typeKabKota = signal<string>("")
+    typeKabKota = signal<string>('')
     kabKotaService = inject(KabKotaService)
     scheduleMap = computed(() => {
         const schedules =
@@ -102,6 +104,10 @@ export class UkomTaskDetailComponent implements OnInit {
     })
     protected readonly ExamTypeCategory = ExamTypeCategory
     protected readonly CATScore = CATScore
+
+    unitKerjaService = inject(UnitKerjaService)
+    instansiService = inject(InstansiService)
+    instansiName = signal<string>(null)
 
     constructor(
         private apiService: ApiService,
@@ -201,18 +207,49 @@ export class UkomTaskDetailComponent implements OnInit {
         return `${ageYears} Tahun ${ageMonths} Bulan ${ageDays} Hari`
     }
 
-    transformInstansiName(value: string): string {
-        if (!value) return null
+    transformInstansiName(): string {
+        const jenisInstansi = this.ukomDetail().jenisInstansi ?? null
+        let value: string | undefined = null
 
-        return value
-            .toLowerCase() // Ubah ke lowercase semua dulu
-            .replace(/_/g, ' ') // Ganti underscore dengan spasi
-            .replace(/\b\w/g, (char) => char.toUpperCase()) // Kapitalisasi setiap kata
+        if (null !== jenisInstansi) {
+            if (jenisInstansi === 'KEMENTERIAN_ESDM') {
+                return 'Kementrian ESDM'
+            }
+
+            value = jenisInstansi
+                .toLowerCase() // Ubah ke lowercase semua dulu
+                .replace(/_/g, ' ') // Ganti underscore dengan spasi
+                .replace(/\b\w/g, (char) => char.toUpperCase()) // Kapitalisasi setiap kata
+        } else {
+            value = this.instansiName() ?? null
+        }
+
+        return value ?? '-'
+    }
+
+    getInstansiName(unitKerjaId: string) {
+        if (!unitKerjaId) {
+            this.instansiName.set(null)
+            return
+        }
+
+        this.unitKerjaService
+            .findById(unitKerjaId)
+            .pipe(
+                switchMap((unitKerja) =>
+                    unitKerja?.instansiId
+                        ? this.instansiService.findById(unitKerja.instansiId)
+                        : of(null),
+                ),
+                catchError(() => of(null)),
+            )
+            .subscribe((instansi) =>
+                this.instansiName.set(instansi?.name ?? null),
+            )
     }
 
     mapDokumenUkom() {
-        this.fileHandlerData.files = {}
-
+        this.fileHandlerData = { files: {}, viewOnly: true }
         this.dataDokumenUkom.forEach((doc, index) => {
             this.fileHandlerData.files[`file${index}`] = {
                 label: doc.dokumenPersyaratanName,
@@ -275,6 +312,7 @@ export class UkomTaskDetailComponent implements OnInit {
                 next: ({ participant, kabupaten }) => {
                     this.ukomDetail.set(participant)
                     this.typeKabKota.set(kabupaten.type)
+                    this.getInstansiName(participant.unitKerjaId)
                 },
                 error: () => {
                     this.handlerService.handleAlert(
@@ -308,9 +346,7 @@ export class UkomTaskDetailComponent implements OnInit {
 
         this.ukomGradeService
             .findGradeParticipantJF(this.id)
-            .pipe(
-                finalize(() => this.participantScoreLoading.set(false)),
-            )
+            .pipe(finalize(() => this.participantScoreLoading.set(false)))
             .subscribe({
                 next: (response) => {
                     this.ukomGrade = new UkomGrade(response)

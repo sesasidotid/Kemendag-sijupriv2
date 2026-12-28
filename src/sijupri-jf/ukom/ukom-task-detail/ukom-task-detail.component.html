@@ -121,13 +121,12 @@
                     <div class="mb-3">
                         <label class="form-label">Instansi</label>
                         <p class="border-bottom">
-                            {{ transformInstansiName( ukomDetail().jenisInstansi
-                            ) ?? '-' }}
+                            {{ transformInstansiName() ?? '-' }}
                         </p>
                     </div>
                 </div>
 
-                <div class="col-lg-6">
+                <div *ngIf="ukomDetail().provinsiName" class="col-lg-6">
                     <div class="mb-3">
                         <label class="form-label">Provinsi</label>
                         <p class="border-bottom">
@@ -136,7 +135,7 @@
                     </div>
                 </div>
 
-                <div class="col-lg-6">
+                <div *ngIf="ukomDetail().kabupatenKotaName" class="col-lg-6">
                     <div class="mb-3">
                         <label class="form-label">Kabupaten/Kota</label>
                         <p class="border-bottom">
@@ -290,7 +289,7 @@
         </div>
     </div>
 
-    <div *ngIf="dataDokumenUkom.length > 0" class="card">
+    <div *ngIf="dataDokumenUkom?.length > 0" class="card">
         <div class="card-header">
             <div class="d-flex align-items-center flex-wrap gap-2">
                 <h5 class="d-flex align-items-center mb-0">
@@ -367,7 +366,7 @@
         </div>
     </div>
 
-    <ng-container *ngIf="ukomGrade.id">
+    <ng-container *ngIf="ukomGrade?.id">
         <app-ukom-grade-table
             (downloadFile)=" downloadRekomendasi()"
             [gradeData]="ukomGrade"

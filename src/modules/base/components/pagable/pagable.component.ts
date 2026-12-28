@@ -185,11 +185,7 @@ export class PagableComponent implements OnChanges, OnInit, OnDestroy {
 
         if (this.pagable.filterList) {
             this.pagable.filterList.forEach((filter) => {
-                if (!this.shouldSendFilterToApi(filter)) {
-                    queryParams[filter.key] = null
-                    return
-                }
-
+                // Filter excludeFromApi tetap disimpan di URL agar bisa dipulihkan
                 if (filter.value) {
                     queryParams[filter.key] = filter.value
                 } else {
